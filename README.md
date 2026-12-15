@@ -1,8 +1,9 @@
 # Zebracat API examples
 
-Small programs that make an AI video with the Zebracat API, in Python, JavaScript, plain HTTP (cURL) and the
-command line, plus three n8n workflows. Each one plans the video, shows its exact price and generates only when you
-say how much one video may cost.
+Working programs that make an AI video with the [Zebracat](https://www.zebracat.ai) API: a prompt, script or article
+in, a finished MP4 with visuals, narration and captions out. Python, JavaScript, plain HTTP (cURL) and the command
+line, plus webhook receivers and an MCP quick-start for AI assistants. Every example plans the video for free, shows
+its exact price, and generates only when you say how much one video may cost.
 
 | Folder | Uses | Run it |
 |---|---|---|
@@ -10,11 +11,11 @@ say how much one video may cost.
 | [javascript/quickstart](javascript/quickstart) | the Node SDK, [`@zebracat/sdk`](https://www.npmjs.com/package/@zebracat/sdk) | `node quickstart.mjs "your idea"` |
 | [curl/quickstart](curl/quickstart) | plain HTTP with curl and jq | `./quickstart.sh "your idea"` |
 | [cli/quickstart](cli/quickstart) | the [Zebracat CLI](https://github.com/zebracatai/zebracat-cli) | `./quickstart.sh "your idea"` |
-| [n8n/google-sheets-to-drive](n8n/google-sheets-to-drive) | n8n, Google Sheets, Google Drive | import `workflow.json` |
-| [n8n/rss-to-video](n8n/rss-to-video) | n8n, an RSS feed, Slack (optional) | import `workflow.json` |
-| [n8n/prompt-to-youtube-short](n8n/prompt-to-youtube-short) | n8n Forms; YouTube through Zebracat (optional) | import `workflow.json` |
+| [webhooks](webhooks) | a signed event when a video is done, in Python or Node | `python receiver.py` |
+| [mcp](mcp) | Claude, ChatGPT, Cursor, VS Code, Codex | paste one line or one JSON block |
 
-The n8n workflows ship inactive, with `maxUsd` at 0 (plan and price only) and publishing off.
+No-code instead? The [n8n workflows](https://github.com/zebracatai/n8n-workflows) make videos from Google Sheets,
+RSS feeds and a form, with the same price-first rule.
 
 ## Before you start
 
@@ -50,7 +51,8 @@ Generate sends an Idempotency-Key made from the task and the plan revision, so r
 does not pay twice. Exit codes are the same in every example: `0` done or stopped before spending, `1` API error,
 `2` not generated (price unknown, balance too low or over your limit), `3` the plan asks you a question.
 
-More on prices and the video lifecycle: https://api.zebracat.ai/docs
+More: [authentication](docs/authentication.md), [what a call costs](docs/billing.md), [errors](docs/errors.md),
+and the API reference at https://api.zebracat.ai/docs (for agents: https://api.zebracat.ai/llms.txt).
 
 ## Legacy routes
 
@@ -60,28 +62,24 @@ older guides still answer, and they are legacy. New code should use `POST /video
 
 ## Checks
 
-CI runs on every push and pull request: ruff, a syntax check of every example, shellcheck, the n8n workflow
-checks, and the tests. The tests run each example against a local stand-in for the API
-([tests/stub_api.py](tests/stub_api.py)), so CI never calls Zebracat and never spends anything.
+CI runs on every push and pull request: ruff, a syntax check of every example, shellcheck, the tests and gitleaks.
+The tests run each example against a local stand-in for the API ([tests/stub_api.py](tests/stub_api.py)), including
+an over-the-limit run that must not generate, a forged webhook that must be refused, and the MCP tool listing. CI
+never calls Zebracat and never spends anything.
 
 ```sh
 pip install -r python/quickstart/requirements.txt pytest ruff
 (cd javascript/quickstart && npm ci)
 npm install -g @zebracat/cli
 pytest
-python scripts/validate_workflows.py
 ```
 
-`tests/n8n_e2e.py` runs the RSS and Shorts workflows inside a throwaway n8n 3.5.8 in Docker against the same
-stand-in. It is not part of CI:
+## More
 
-```sh
-python tests/n8n_e2e.py rss-to-video
-python tests/n8n_e2e.py prompt-to-youtube-short
-```
+- Agent skills for Claude Code, Cursor, Codex and Gemini CLI: [zebracatai/skills](https://github.com/zebracatai/skills)
+- SDKs: [zebracat-python](https://github.com/zebracatai/zebracat-python), [zebracat-node](https://github.com/zebracatai/zebracat-node)
+- n8n workflows: [zebracatai/n8n-workflows](https://github.com/zebracatai/n8n-workflows)
 
-## Help
-
-Questions about the API or these examples: support@zebracat.ai.
+Questions about the API or these examples: support@zebracat.ai. Security problems: [SECURITY.md](SECURITY.md).
 
 MIT licensed.

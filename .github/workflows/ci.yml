@@ -40,13 +40,11 @@ jobs:
 
       - name: Syntax check every example
         run: |
-          python -m py_compile python/quickstart/quickstart.py scripts/validate_workflows.py tests/*.py
+          python -m py_compile python/quickstart/quickstart.py mcp/list_tools.py webhooks/python/receiver.py tests/*.py
           node --check javascript/quickstart/quickstart.mjs
+          node --check webhooks/javascript/receiver.mjs
           bash -n curl/quickstart/quickstart.sh cli/quickstart/quickstart.sh
           shellcheck curl/quickstart/quickstart.sh cli/quickstart/quickstart.sh
-
-      - name: Check the n8n workflows
-        run: python scripts/validate_workflows.py
 
       # Each example runs against tests/stub_api.py on localhost; nothing reaches Zebracat.
       - name: Test every example
