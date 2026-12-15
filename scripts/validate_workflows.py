@@ -43,7 +43,7 @@ METADATA_FIELDS = [
     "documentation_url",
     "n8n_template_url",
 ]
-TRIGGERS = {"n8n-nodes-base.manualTrigger", "n8n-nodes-base.scheduleTrigger"}
+TRIGGERS = {"n8n-nodes-base.manualTrigger", "n8n-nodes-base.scheduleTrigger", "n8n-nodes-base.formTrigger"}
 STICKY = "n8n-nodes-base.stickyNote"
 
 
