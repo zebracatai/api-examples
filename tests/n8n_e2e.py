@@ -4,12 +4,13 @@ the API to do. Needs Docker; it is not part of CI.
     python tests/n8n_e2e.py rss-to-video [--image docker.n8n.io/n8nio/n8n:3.5.8]
     python tests/n8n_e2e.py prompt-to-youtube-short
 
-The copy that runs differs from the shipped file in four ways only:
+The copy that runs differs from the shipped file in these ways only:
 - the API host is the stub on localhost, and the Zebracat nodes send the stub key as a plain X-API-KEY header (the
   n8n CLI cannot import a stored credential into a fresh instance);
 - for the RSS workflow, a Webhook trigger starts the run, because Data Tables only work in a running n8n server
   (`n8n start`), not in `n8n execute`. The Shorts workflow is started through its own form, page by page, the way a
   browser does it;
+- the Shorts form's Basic Auth is turned off, for the same reason;
 - Settings points at the stub's feed and polls every second;
 - maxUsd is set per scenario.
 Each scenario starts a fresh n8n server with an empty database and removes the container at the end.
@@ -51,6 +52,8 @@ def variant(slug, base, settings, webhook=True):
             headers = params.setdefault("headerParameters", {"parameters": []})["parameters"]
             headers.append({"name": "X-API-KEY", "value": "sk-test"})
             params["sendHeaders"] = True
+        if node["type"] == "n8n-nodes-base.formTrigger":
+            params["authentication"] = "none"
         if node["name"] == "Settings":
             for field in params["assignments"]["assignments"]:
                 if field["name"] in settings:

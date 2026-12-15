@@ -22,7 +22,10 @@ anything is spent or posted.
 2. Create the Zebracat credential: **Header Auth**, Name `X-API-KEY`, Value your API key. All Zebracat nodes (List
    voices, List visual styles, Plan the video, Check the video, Read the plan, Get the price, Generate the video, Find
    your YouTube channel, Post to YouTube) use it. It is only sent to `api.zebracat.ai`.
-3. Open the **Settings** node and fill in:
+3. On the **Describe your Short** form, create a **Basic Auth** credential with a username and password you choose.
+   The form asks for them, so only people you give them to can request Shorts. The workflow cannot be published
+   without it.
+4. Open the **Settings** node and fill in:
 
    | Setting | What to put |
    |---|---|
@@ -33,7 +36,7 @@ anything is spent or posted.
    | `jobTable` | the Data Table name (`zebracat_shorts`). The workflow makes it on the first run |
    | `pollSeconds`, `maxPolls` | how often to check a running video (30 s) and how many checks before the form stops waiting (40, so 20 minutes) |
 
-4. To see the right time zone on the post page, set it in the workflow's **Settings → Timezone**.
+5. To see the right time zone on the post page, set it in the workflow's **Settings → Timezone**.
 
 You do not need to edit any code or build any request.
 
@@ -53,9 +56,9 @@ You do not need to edit any code or build any request.
 7. With `allowPublishing` on, **Publish your Short?** shows the video, the channel, the privacy, the time and the time
    zone, with a title and caption you can edit. *Keep it as a draft* posts nothing.
 
-The form works while you test it (*Test workflow*). Its public address works only after you publish the workflow.
-Anyone with that address can request Shorts within `maxUsd`, so keep it private or set **Authentication** on the
-form to Basic Auth.
+The form works while you test it (*Test workflow*). Its public address works only after you publish the workflow,
+and it asks for the Basic Auth username and password. Anyone who has them can request Shorts within `maxUsd`, so
+share them only with people who may spend from your API balance.
 
 ## What it costs
 
@@ -112,6 +115,7 @@ Each request is a row in the Data Table, found by `request_id` (the n8n executio
 ## Checks
 
 `python tests/n8n_e2e.py prompt-to-youtube-short` (needs Docker) imports this workflow into a fresh n8n 3.5.8 and
-fills in every page of the form against the test API in `tests/stub_api.py`. It checks that a declined price
+fills in every page of the form against the test API in `tests/stub_api.py` (with the form's Basic Auth turned off
+in that test copy). It checks that a declined price
 generates nothing, that a declined post leaves the draft, that an approved post is private and sent once with the
 title and caption from the page, and that without a connected channel nothing is posted.

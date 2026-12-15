@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Start here: faceless YouTube Shorts from a prompt with Zebracat\n\nA form asks for a topic. Zebracat plans a vertical, narrated Short; you approve the exact price, watch the result, and decide whether it goes to YouTube.\n\n**1. Credentials**: one **Header Auth** credential for the Zebracat nodes. Name `X-API-KEY`, value your key from studio.zebracat.ai/developers. YouTube is connected in Zebracat, not in n8n.\n\n**2. Settings** (purple): `maxUsd` and, to post, `allowPublishing`.\n\n**3. Charges**: planning and the price are free. You are asked to approve the exact price before anything is spent. With `maxUsd` at 0 (the default) nothing is generated: you see the price and stop.\n\n**4. Publishing**: off by default; the finished Short is a draft in Zebracat. With `allowPublishing` on, a second page shows the channel, privacy (`private` by default), time and time zone, and posts only when you choose to.\n\n**5. Test**: press *Test workflow* and fill in the form. The form's public address works only after you publish the workflow.",
+        "content": "## Start here: faceless YouTube Shorts from a prompt with Zebracat\n\nA form asks for a topic. Zebracat plans a vertical, narrated Short; you approve the exact price, watch the result, and decide whether it goes to YouTube.\n\n**1. Credentials**: one **Header Auth** credential for the Zebracat nodes. Name `X-API-KEY`, value your key from studio.zebracat.ai/developers. One **Basic Auth** credential on *Describe your Short*: a username and password you choose, which the form asks for. YouTube is connected in Zebracat, not in n8n.\n\n**2. Settings** (purple): `maxUsd` and, to post, `allowPublishing`.\n\n**3. Charges**: planning and the price are free. You are asked to approve the exact price before anything is spent. With `maxUsd` at 0 (the default) nothing is generated: you see the price and stop.\n\n**4. Publishing**: off by default; the finished Short is a draft in Zebracat. With `allowPublishing` on, a second page shows the channel, privacy (`private` by default), time and time zone, and posts only when you choose to.\n\n**5. Test**: press *Test workflow* and fill in the form. The form's public address works only after you publish the workflow, and only with your Basic Auth username and password.",
         "height": 900,
         "width": 560,
         "color": 1
@@ -115,6 +115,7 @@
     },
     {
       "parameters": {
+        "authentication": "basicAuth",
         "formTitle": "Make a YouTube Short",
         "formDescription": "Describe the Short. Next you pick a voice and a style, then you see the exact price before anything is spent.",
         "formFields": {

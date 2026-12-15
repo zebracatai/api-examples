@@ -78,6 +78,9 @@ def test_the_shipped_workflows_spend_and_post_nothing_until_changed(folder):
     assert settings.get("youtubePrivacy", "private") == "private"
     assert all(n.get("disabled") for n in schedules)
     assert metadata["automatic_publishing"] is False
+    # A published form can start paid videos, so it ships asking for a username and password.
+    forms = [n for n in workflow["nodes"] if n["type"] == "n8n-nodes-base.formTrigger"]
+    assert all(n["parameters"].get("authentication") == "basicAuth" for n in forms)
 
 
 @pytest.mark.parametrize("label", BREAKS)
