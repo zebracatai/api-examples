@@ -8,6 +8,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 SHEETS = ROOT / "n8n" / "google-sheets-to-drive"
+SHIPPED = sorted(path for path in (ROOT / "n8n").iterdir() if path.is_dir())
 
 spec = importlib.util.spec_from_file_location("validate_workflows", ROOT / "scripts" / "validate_workflows.py")
 validate = importlib.util.module_from_spec(spec)
@@ -58,8 +59,28 @@ BREAKS = {
 }
 
 
-def test_the_shipped_workflow_passes():
-    assert validate.check_workflow(SHEETS) == []
+@pytest.mark.parametrize("folder", SHIPPED, ids=lambda path: path.name)
+def test_the_shipped_workflows_pass(folder):
+    assert validate.check_workflow(folder) == []
+
+
+@pytest.mark.parametrize("folder", SHIPPED, ids=lambda path: path.name)
+def test_the_shipped_workflows_spend_and_post_nothing_until_changed(folder):
+    workflow = json.loads((folder / "workflow.json").read_text())
+    metadata = json.loads((folder / "metadata.json").read_text())
+    settings = {
+        field["name"]: field["value"]
+        for field in node_named(workflow, "Settings")["parameters"]["assignments"]["assignments"]
+    }
+    schedules = [n for n in workflow["nodes"] if n["type"] == "n8n-nodes-base.scheduleTrigger"]
+    assert settings["maxUsd"] == 0
+    assert settings.get("allowPublishing", False) is False
+    assert settings.get("youtubePrivacy", "private") == "private"
+    assert all(n.get("disabled") for n in schedules)
+    assert metadata["automatic_publishing"] is False
+    # A published form can start paid videos, so it ships asking for a username and password.
+    forms = [n for n in workflow["nodes"] if n["type"] == "n8n-nodes-base.formTrigger"]
+    assert all(n["parameters"].get("authentication") == "basicAuth" for n in forms)
 
 
 @pytest.mark.parametrize("label", BREAKS)

@@ -1,7 +1,7 @@
 # Zebracat API examples
 
 Small programs that make an AI video with the Zebracat API, in Python, JavaScript, plain HTTP (cURL) and the
-command line, plus an n8n workflow. Each one plans the video, shows its exact price and generates only when you
+command line, plus three n8n workflows. Each one plans the video, shows its exact price and generates only when you
 say how much one video may cost.
 
 | Folder | Uses | Run it |
@@ -11,6 +11,10 @@ say how much one video may cost.
 | [curl/quickstart](curl/quickstart) | plain HTTP with curl and jq | `./quickstart.sh "your idea"` |
 | [cli/quickstart](cli/quickstart) | the [Zebracat CLI](https://github.com/zebracatai/zebracat-cli) | `./quickstart.sh "your idea"` |
 | [n8n/google-sheets-to-drive](n8n/google-sheets-to-drive) | n8n, Google Sheets, Google Drive | import `workflow.json` |
+| [n8n/rss-to-video](n8n/rss-to-video) | n8n, an RSS feed, Slack (optional) | import `workflow.json` |
+| [n8n/prompt-to-youtube-short](n8n/prompt-to-youtube-short) | n8n Forms; YouTube through Zebracat (optional) | import `workflow.json` |
+
+The n8n workflows ship inactive, with `maxUsd` at 0 (plan and price only) and publishing off.
 
 ## Before you start
 
@@ -66,6 +70,14 @@ pip install -r python/quickstart/requirements.txt pytest ruff
 npm install -g @zebracat/cli
 pytest
 python scripts/validate_workflows.py
+```
+
+`tests/n8n_e2e.py` runs the RSS and Shorts workflows inside a throwaway n8n 3.5.8 in Docker against the same
+stand-in. It is not part of CI:
+
+```sh
+python tests/n8n_e2e.py rss-to-video
+python tests/n8n_e2e.py prompt-to-youtube-short
 ```
 
 ## Help
