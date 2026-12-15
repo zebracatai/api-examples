@@ -1,10 +1,9 @@
 """A local stand-in for the Zebracat public API, so every example runs in CI without a key or a charge.
 
-It answers the calls the quickstarts and the n8n workflows make, with bodies shaped like the real API's (see
-tests/fixtures), and counts each call so a test can prove that Generate was or was not requested. Like the real API, a
-repeated Idempotency-Key on POST /videos answers the first task again. GET /feed.xml serves a small RSS feed for the
-RSS workflow; POST /__feed adds an article to it. The voice, style and scheduling calls answer what the YouTube Shorts
-workflow reads; a post is recorded and never sent anywhere.
+It answers the calls the quickstarts make, with bodies shaped like the real API's (see tests/fixtures), and counts
+each call so a test can prove that Generate was or was not requested. Like the real API, a repeated Idempotency-Key on
+POST /videos answers the first task again. POST /mcp answers initialize and tools/list like the MCP server, with two
+tools.
 
     python tests/stub_api.py --port 8765 [--usd 1.50] [--balance 20.0]
 """
@@ -19,15 +18,20 @@ from urllib.parse import urlsplit
 FIXTURES = Path(__file__).parent / "fixtures"
 PREFIX = "/api/v1/public"
 TASK_ID = "6f1c2d3e4a5b6c7d8e9f0a1b2c3d4e5f"
-FEED_ITEMS = [
-    ("Three morning habits", "https://blog.example.com/morning-habits", "Mon, 08 Dec 2026 09:00:00 GMT"),
-    ("Five marketing mistakes", "https://blog.example.com/marketing-mistakes", "Wed, 10 Dec 2026 09:00:00 GMT"),
+MCP_TOOLS = [
+    {
+        "name": "plan_video",
+        "title": "Write a video script",
+        "description": "Plans a video from a brief. Free.",
+        "annotations": {"readOnlyHint": False, "destructiveHint": False},
+    },
+    {
+        "name": "generate_video",
+        "title": "Generate the video",
+        "description": "Generates a planned video. Spends credits.",
+        "annotations": {"readOnlyHint": False, "destructiveHint": True},
+    },
 ]
-VOICES = [
-    {"voice_id": "zc_gv_miles", "name": "Miles", "language": "english", "accent": "United States", "gender": "male"},
-    {"voice_id": "zc_gv_ava", "name": "Ava", "language": "english", "accent": "United Kingdom", "gender": "female"},
-]
-STYLES = {"Animation": [{"id": 263, "name": "Ghibli Studio"}], "Realistic": [{"id": 283, "name": "Natural"}]}
 # The smallest bytes a player recognises as MP4: an ftyp box. The examples check for it after the download.
 MP4_BYTES = b"\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom" + b"\x00" * 64
 
@@ -43,10 +47,7 @@ class StubState:
         self.balance = balance
         self.tasks = {}  # task_id -> {"phase", "reads"}
         self.keys = {}  # Idempotency-Key -> task_id
-        self.feed = list(FEED_ITEMS)
         self.calls = []
-        self.youtube_connected = True
-        self.posts = []
         self.lock = threading.Lock()
 
     @property
@@ -138,27 +139,24 @@ def make_handler(state):
             task_id, _, sub = path[len(head) :].partition("/")
             return (task_id, sub) if task_id in state.tasks else (None, None)
 
-        def _feed(self):
-            items = "".join(
-                f"<item><title>{title}</title><link>{link}</link><guid>{link}</guid><pubDate>{date}</pubDate></item>"
-                for title, link, date in state.feed
-            )
-            raw = (
-                '<?xml version="1.0"?><rss version="2.0"><channel><title>Example blog</title>'
-                f"<link>https://blog.example.com</link><description>Test feed</description>{items}</channel></rss>"
-            ).encode()
-            self.send_response(200)
-            self.send_header("Content-Type", "application/rss+xml")
-            self.send_header("Content-Length", str(len(raw)))
-            self.end_headers()
-            self.wfile.write(raw)
+        def _mcp(self, message):
+            method = message.get("method")
+            if method == "initialize":
+                result = {"protocolVersion": "2025-11-25", "serverInfo": {"name": "zebracat", "version": "stub"}}
+                headers = {"Mcp-Session-Id": "stub-session"}
+            elif method == "notifications/initialized":
+                return self._send(202)
+            elif method == "tools/list" and self.headers.get("Mcp-Session-Id") == "stub-session":
+                result, headers = {"tools": MCP_TOOLS}, {}
+            else:
+                error = {"code": -32600, "message": "Send initialize first, then the Mcp-Session-Id it answers."}
+                return self._send(400, {"jsonrpc": "2.0", "id": message.get("id"), "error": error})
+            return self._send(200, {"jsonrpc": "2.0", "id": message.get("id"), "result": result}, headers)
 
         def do_GET(self):
             path = urlsplit(self.path).path
             if path == "/__calls":
                 return self._send(200, state.calls)
-            if path == "/feed.xml":
-                return self._feed()
             if path == "/files/video.mp4":
                 self._record("GET", path)
                 self.send_response(200)
@@ -170,26 +168,6 @@ def make_handler(state):
             self._record("GET", path)
             if not self._authorised():
                 return None
-            if path == f"{PREFIX}/voices":
-                return self._send(200, {"voices": VOICES, "total": len(VOICES), "next_cursor": None})
-            if path == f"{PREFIX}/visual_styles":
-                return self._send(200, STYLES)
-            if path == f"{PREFIX}/scheduling/connected":
-                youtube = {
-                    "connected": state.youtube_connected,
-                    "needs_reauth": False,
-                    "needs_reconnect": False,
-                    "is_valid": True,
-                    "details": {"username": "Example Channel"} if state.youtube_connected else {},
-                }
-                return self._send(
-                    200,
-                    {
-                        "success": True,
-                        "connected_platforms": ["youtube"] if state.youtube_connected else [],
-                        "platforms": {"youtube": youtube},
-                    },
-                )
             if path == f"{PREFIX}/account":
                 account = fixture("account.json")
                 account["api_dollar_balance"] = str(state.balance)
@@ -215,11 +193,10 @@ def make_handler(state):
             path = urlsplit(self.path).path
             body = self._body()
             self._record("POST", path, body)
-            if path == "/__feed":
-                state.feed.append((body["title"], body["link"], body["date"]))
-                return self._send(200, {"items": len(state.feed)})
             if not self._authorised():
                 return None
+            if path == "/mcp":
+                return self._mcp(body)
             if path == f"{PREFIX}/videos":
                 if body.get("dry_run"):
                     dry = fixture("dry_run.json")
@@ -230,30 +207,6 @@ def make_handler(state):
                 if replay:
                     answer["idempotent"] = True
                 return self._send(202, answer)
-            if path == f"{PREFIX}/scheduling/posts":
-                if not body.get("caption"):
-                    return self._send(400, {"success": False, "errors": {"caption": ["This field is required."]}})
-                with state.lock:
-                    state.posts.append(body)
-                    scheduling_id = 900 + len(state.posts)
-                result = {
-                    "platform": "youtube",
-                    "success": True,
-                    "post_id": f"yt-{scheduling_id}",
-                    "url": f"https://youtube.com/shorts/yt-{scheduling_id}",
-                    "error": None,
-                }
-                return self._send(
-                    200,
-                    {
-                        "success": True,
-                        "scheduling_id": scheduling_id,
-                        "results": [result],
-                        "success_count": 1,
-                        "failure_count": 0,
-                        "message": "Posted",
-                    },
-                )
             task_id, sub = self._video_route(path)
             if task_id and sub == "generate":
                 if body.get("dry_run"):

@@ -1,0 +1,31 @@
+name: An example does not work
+description: Setup or a run went wrong
+labels: [bug]
+body:
+  - type: dropdown
+    id: example
+    attributes:
+      label: Example
+      options:
+        - python/quickstart
+        - javascript/quickstart
+        - curl/quickstart
+        - cli/quickstart
+        - webhooks
+        - mcp
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Your OS, and the Python, Node or CLI version
+      placeholder: macOS 15, Python 3.12
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+      description: The command, its output and exit code. Include the request_id from a Zebracat error if there is one. Never paste your API key.
+    validations:
+      required: true
