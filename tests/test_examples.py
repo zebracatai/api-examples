@@ -146,5 +146,5 @@ def test_unknown_dollar_price_does_not_generate(example, stub, tmp_path):
 
 def test_bad_key_fails_with_the_api_message(example, stub, tmp_path):
     done = run(example, stub, tmp_path, "Three morning habits", "--estimate", key="not-a-key")
-    assert done.returncode != 0
+    assert done.returncode == 1, done.stdout + done.stderr
     assert "Invalid API key" in done.stdout + done.stderr

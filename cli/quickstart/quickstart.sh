@@ -14,6 +14,8 @@
 set -euo pipefail
 
 ZEBRACAT="${ZEBRACAT_BIN:-zebracat}"
+# The CLI has its own exit codes (3 is a sign-in error there), so any CLI failure is reported as an API error.
+zc() { "$ZEBRACAT" "$@" || exit 1; }
 
 brief="" url="" task_id="" max_usd="" estimate=0 out="video.mp4"
 seconds=30 aspect=vertical language=english
@@ -47,18 +49,18 @@ create=(video create --json --seconds "$seconds" --aspect "$aspect" --language "
 if [ -n "$url" ]; then create+=(--url "$url"); else create+=(--brief "$brief"); fi
 
 if [ "$estimate" -eq 1 ]; then
-  "$ZEBRACAT" "${create[@]}" --dry-run </dev/null | jq .quote | show_quote Estimate
+  zc "${create[@]}" --dry-run </dev/null | jq .quote | show_quote Estimate
   echo "Nothing was created or spent."
   exit 0
 fi
 
 if [ -z "$task_id" ]; then
   # Planning is free. --plan-only --wait returns at plan_ready (or needs_input) with the plan and its quote.
-  video=$("$ZEBRACAT" "${create[@]}" --plan-only --wait </dev/null)
+  video=$(zc "${create[@]}" --plan-only --wait </dev/null)
   task_id=$(jq -r .task_id <<<"$video")
   echo "Planned video $task_id"
 else
-  video=$("$ZEBRACAT" video status "$task_id" --json --wait)
+  video=$(zc video status "$task_id" --json --wait)
 fi
 
 case "$(jq -r .phase <<<"$video")" in
@@ -67,13 +69,13 @@ case "$(jq -r .phase <<<"$video")" in
     echo "Answer: $ZEBRACAT video answer $task_id --question $(jq -r .question.id <<<"$video") --answer \"…\""
     exit 3 ;;
   completed)
-    "$ZEBRACAT" video download "$task_id" -o "$out" >/dev/null
+    zc video download "$task_id" -o "$out" >/dev/null
     echo "Saved $out"
     exit 0 ;;
 esac
 
-rev=$("$ZEBRACAT" plan show "$task_id" --json | jq -r .rev)
-quote=$("$ZEBRACAT" video quote "$task_id" --json)
+rev=$(zc plan show "$task_id" --json | jq -r .rev)
+quote=$(zc video quote "$task_id" --json)
 show_quote Price <<<"$quote"
 editor=$(jq -r '.editor_url // empty' <<<"$video")
 [ -n "$editor" ] && echo "Read or change the plan: $editor"
@@ -101,9 +103,9 @@ fi
 
 # Generate spends. --rev films exactly the plan priced above; the key makes a retry of this line safe.
 echo "Generating for \$$(jq -r .usd <<<"$quote") …"
-"$ZEBRACAT" video generate "$task_id" --rev "$rev" --yes --wait --json \
+zc video generate "$task_id" --rev "$rev" --yes --wait --json \
   --idempotency-key "generate-$task_id-$rev" >/dev/null
-"$ZEBRACAT" video download "$task_id" -o "$out" >/dev/null
+zc video download "$task_id" -o "$out" >/dev/null
 if [ "$(head -c 8 "$out" | tail -c 4)" != "ftyp" ]; then
   echo "$out was saved but is not an MP4." >&2
   exit 1
