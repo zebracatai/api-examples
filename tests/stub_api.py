@@ -32,6 +32,32 @@ MCP_TOOLS = [
         "annotations": {"readOnlyHint": False, "destructiveHint": True},
     },
 ]
+# The shortest and longest clip of each model. As JSON rows with a "key" field, gitleaks takes the names for API keys.
+CLIP_SECONDS = {
+    "kling-video-3-pro": [3, 15],
+    "seedance-2.0": [5, 10],
+    "happyhorse-1.0": [3, 15],
+    "seedance-2.0-fast": [5, 10],
+    "grok-imagine-1.5": [1, 15],
+    "gemini-omni-flash-1.1": [3, 10],
+    "kling-video-3-standard": [3, 15],
+    "seedance-2.0-mini": [4, 15],
+    "happyhorse-1.1": [3, 15],
+    "flux-3-video": [5, 20],
+    "seedance-2.5": [4, 30],
+    "minimax-h3-max": [5, 15],
+    "minimax-h3-max-turbo": [5, 15],
+    "happy-wan": [2, 45],
+    "muse-video-2": [4, 30],
+}
+IMAGE_MODELS = {"nano-banana-2-lite": False, "flux-2-klein": True}  # model -> the plan includes it
+MEDIA_ROUTES = {
+    f"{PREFIX}/clips/generate": "clip",
+    f"{PREFIX}/images/generate": "image",
+    f"{PREFIX}/voices/design": "voice_design",
+    f"{PREFIX}/audio/music": "music",
+    f"{PREFIX}/audio/sound-effects": "sound_effect",
+}
 # The smallest bytes a player recognises as MP4: an ftyp box. The examples check for it after the download.
 MP4_BYTES = b"\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom" + b"\x00" * 64
 
@@ -47,6 +73,8 @@ class StubState:
         self.balance = balance
         self.tasks = {}  # task_id -> {"phase", "reads"}
         self.keys = {}  # Idempotency-Key -> task_id
+        self.media = {}  # media_id -> kind
+        self.media_ends = "done"  # or "failed"
         self.calls = []
         self.lock = threading.Lock()
 
@@ -139,6 +167,19 @@ def make_handler(state):
             task_id, _, sub = path[len(head) :].partition("/")
             return (task_id, sub) if task_id in state.tasks else (None, None)
 
+        def _media(self, media_id, status):
+            """A media job as GET /media/{media_id} answers it; a voice design ends in candidates, not one url."""
+            kind = state.media[media_id]
+            url = f"http://{self.headers.get('Host')}/files/video.mp4"
+            result = {"candidates": [{"audio_url": url}] * 3} if kind == "voice_design" else {"url": url}
+            return {
+                "media_id": media_id,
+                "kind": kind,
+                "status": status,
+                "result": result if status == "done" else None,
+                "error": {"code": "failed", "message": "The model refused the prompt."} if status == "failed" else None,
+            }
+
         def _mcp(self, message):
             method = message.get("method")
             if method == "initialize":
@@ -166,8 +207,22 @@ def make_handler(state):
                 self.wfile.write(MP4_BYTES)
                 return None
             self._record("GET", path)
+            if path == "/docs/guides/models.md":
+                raw = (FIXTURES / "models.md").read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+                return None
             if not self._authorised():
                 return None
+            if path == f"{PREFIX}/media/models":
+                images = [{"key": model, "selectable": included} for model, included in IMAGE_MODELS.items()]
+                clips = [{"key": m, "seconds": s, "selectable": True} for m, s in CLIP_SECONDS.items()]
+                return self._send(200, {"image": {"models": images}, "clip": {"models": clips}})
+            media_id = path.removeprefix(f"{PREFIX}/media/")
+            if media_id in state.media:
+                return self._send(200, self._media(media_id, state.media_ends))
             if path == f"{PREFIX}/account":
                 account = fixture("account.json")
                 account["api_dollar_balance"] = str(state.balance)
@@ -197,6 +252,13 @@ def make_handler(state):
                 return None
             if path == "/mcp":
                 return self._mcp(body)
+            if path in MEDIA_ROUTES:
+                if body.get("dry_run"):
+                    return self._send(200, {"dry_run": True, "valid": True, "quote": state.quote("estimate")})
+                with state.lock:
+                    media_id = state.keys.setdefault(self.headers["Idempotency-Key"], f"{len(state.media):032x}")
+                    state.media[media_id] = MEDIA_ROUTES[path]
+                return self._send(202, self._media(media_id, "queued"))
             if path == f"{PREFIX}/videos":
                 if body.get("dry_run"):
                     dry = fixture("dry_run.json")

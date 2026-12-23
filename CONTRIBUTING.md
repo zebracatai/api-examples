@@ -12,6 +12,8 @@ cannot spend money they did not agree to.
   dollar price as a reason to stop. Send an `Idempotency-Key` on Generate.
 - Keep the exit codes: `0` done or stopped before spending, `1` API error, `2` not generated, `3` the plan asks a
   question.
+- One model, one file in [models](models): the price comes from `dry_run`, never from the file. Run
+  `python models/check_models.py` to compare the folder with the live list.
 - Add a test that runs the example against [tests/stub_api.py](tests/stub_api.py), including a run that must not
   generate. CI never calls Zebracat.
 - Give it a README: what it makes, what you need, the command, what it costs, the output.
