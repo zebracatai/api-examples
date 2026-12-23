@@ -8,7 +8,9 @@
 | Generate: `POST /videos/{task_id}/generate` | the quote's `usd`, from your API dollar balance |
 | `POST /videos` with `auto_generate` left at `true` | plans and generates in one call, so it spends |
 
-The examples always plan with `auto_generate: false` and generate only when you pass `--max-usd`.
+One balance pays for every video, image, voice and music model; [models](../models) has one example for each.
+
+The quickstarts always plan with `auto_generate: false` and generate only when you pass `--max-usd`.
 
 ## The quote
 
