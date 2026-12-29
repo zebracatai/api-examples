@@ -9,7 +9,7 @@ Every error has the same JSON body. Branch on `code`; show `error` to a person; 
   "type": "insufficient_funds",
   "retryable": false,
   "pool": "api_dollar",
-  "required_usd": "1.50",
+  "required_usd": "30.00",
   "available_usd": "0.00",
   "topup_url": "https://studio.zebracat.ai/developers",
   "hint": "Top up your API balance on the Developers page.",

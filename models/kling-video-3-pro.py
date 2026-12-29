@@ -1,7 +1,7 @@
 """Kling 3.0 Pro: cinematic, stylized hero shots.
 
 python kling-video-3-pro.py                 # its price; spends nothing
-python kling-video-3-pro.py --max-usd 5     # makes it when the price is $5 or less
+python kling-video-3-pro.py --max-usd 6     # makes it when the price is $6 or less
 """
 
 from one_model import run
