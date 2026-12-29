@@ -10,6 +10,6 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@zebracat/sdk": "0.2.0"
+    "@zebracat/sdk": "0.3.0"
   }
 }
