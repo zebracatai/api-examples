@@ -3,7 +3,7 @@
 #
 #   ./quickstart.sh "Three morning habits that make the day easier"
 #   ./quickstart.sh --url https://example.com/blog/post
-#   ./quickstart.sh --task-id <task_id> --max-usd 2.00
+#   ./quickstart.sh --task-id <task_id> --max-usd 30.00
 #
 # Without --max-usd it plans the video (free), prints the exact price and stops. With --max-usd it generates only
 # when the price is known, the balance covers it and it is at or under your limit, then downloads the MP4.

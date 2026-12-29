@@ -9,7 +9,7 @@ pip install -r ../python/quickstart/requirements.txt
 export ZEBRACAT_API_KEY=sk-...
 
 python kling-video-3-pro.py                 # its price; spends nothing
-python kling-video-3-pro.py --max-usd 5     # makes it when the price is $5 or less, saves the file here
+python kling-video-3-pro.py --max-usd 6     # makes it when the price is $6 or less, saves the file here
 ```
 
 Change the prompt, length or shape in the `REQUEST` at the top of the file. Options: `--out-dir <folder>`, and

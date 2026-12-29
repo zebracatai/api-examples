@@ -8,7 +8,7 @@ export ZEBRACAT_API_KEY=sk-...
 ./quickstart.sh --estimate "Three morning habits that make the day easier"   # price estimate, creates nothing
 ./quickstart.sh "Three morning habits that make the day easier"              # plan (free) and price
 ./quickstart.sh --url https://example.com/blog/post                          # same, from an article
-./quickstart.sh --task-id <task_id> --max-usd 2.00                           # generate within $2.00, save video.mp4
+./quickstart.sh --task-id <task_id> --max-usd 30.00                          # generate within $30.00, save video.mp4
 ```
 
 The calls it makes, in order:

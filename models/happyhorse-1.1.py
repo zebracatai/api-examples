@@ -1,7 +1,7 @@
 """HappyHorse 1.1: everyday b-roll that follows your reference pictures (add `refs`).
 
 python happyhorse-1.1.py                 # its price; spends nothing
-python happyhorse-1.1.py --max-usd 5     # makes it when the price is $5 or less
+python happyhorse-1.1.py --max-usd 8     # makes it when the price is $8 or less
 """
 
 from one_model import run

@@ -1,7 +1,7 @@
 """FLUX 3 Video: long, held shots with rich detail.
 
 python flux-3-video.py                 # its price; spends nothing
-python flux-3-video.py --max-usd 5     # makes it when the price is $5 or less
+python flux-3-video.py --max-usd 10     # makes it when the price is $10 or less
 """
 
 from one_model import run

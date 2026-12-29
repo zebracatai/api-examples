@@ -38,12 +38,12 @@ RSS feeds and a form, with the same price-first rule.
 ```sh
 python quickstart.py "Three morning habits that make the day easier"
 # Planning video 6f1c2d3e… …
-# Price: $1.50 (150 credits, plan). 30 seconds of AI video at the balanced quality.
-# Balance: 20.0 in the api_dollar pool; enough: yes
+# Price: $30.00 (150 credits, plan). 30 seconds of AI video at the balanced quality.
+# Balance: 40.0 in the api_dollar pool; enough: yes
 # Read or change the plan: https://studio.zebracat.ai/storyboard/…
 # Nothing was spent. To generate: python quickstart.py --task-id 6f1c2d3e… --max-usd <dollars>
 
-python quickstart.py --task-id 6f1c2d3e… --max-usd 2.00
+python quickstart.py --task-id 6f1c2d3e… --max-usd 30.00
 ```
 
 The output above comes from the test stand-in and shows the shape only. Your price comes from your own plan.

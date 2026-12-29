@@ -1,7 +1,7 @@
 """Seedance 2.0: complex action and physics in sharp detail.
 
 python seedance-2.0.py                 # its price; spends nothing
-python seedance-2.0.py --max-usd 5     # makes it when the price is $5 or less
+python seedance-2.0.py --max-usd 20     # makes it when the price is $20 or less
 """
 
 from one_model import run
