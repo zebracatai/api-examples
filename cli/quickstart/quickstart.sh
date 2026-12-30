@@ -8,7 +8,8 @@
 # Without --max-usd it plans the video (free), prints the exact price and stops. With --max-usd it generates only
 # when the price is known, the balance covers it and it is at or under your limit, then downloads the MP4.
 #
-# Needs: zebracat (https://github.com/zebracatai/zebracat-cli) and jq. The CLI reads ZEBRACAT_API_KEY.
+# Needs: zebracat (https://github.com/zebracatai/zebracat-cli) and jq.
+# Sign in: `zebracat login` (your Zebracat account, plan credits) or ZEBRACAT_API_KEY (API dollars, and --max-usd).
 # Exit codes: 0 done (or stopped before spending, as asked), 1 API error, 2 not generated (price, balance or
 # limit), 3 the plan has a question for you.
 set -euo pipefail
@@ -29,7 +30,7 @@ while [ $# -gt 0 ]; do
     --language) language="$2"; shift 2 ;;
     --out) out="$2"; shift 2 ;;
     --estimate) estimate=1; shift ;;
-    -h|--help) sed -n '2,13p' "$0" | cut -c3-; exit 0 ;;
+    -h|--help) sed -n '2,14p' "$0" | cut -c3-; exit 0 ;;
     -*) echo "Unknown option $1" >&2; exit 1 ;;
     *) brief="$1"; shift ;;
   esac
@@ -38,7 +39,12 @@ if [ -z "$brief$url$task_id" ]; then
   echo "Give a brief, --url or --task-id." >&2
   exit 1
 fi
-: "${ZEBRACAT_API_KEY:?Set ZEBRACAT_API_KEY (create a key at https://studio.zebracat.ai/developers)}"
+# `auth status` makes no request and exits 0 signed out too, so its answer is what counts.
+if [ -z "${ZEBRACAT_API_KEY:-}" ] && [ "$(zc auth status --json | jq -r .authenticated)" != "true" ]; then
+  echo "Not signed in. Run: zebracat login (your Zebracat account, spends plan credits)," >&2
+  echo "or set ZEBRACAT_API_KEY (spends API dollars; create a key at https://studio.zebracat.ai/developers)." >&2
+  exit 1
+fi
 
 show_quote() {
   jq -r --arg label "$1" '"\($label): " + (if .usd == null then "no dollar price" else "$" + .usd end)
@@ -80,6 +86,13 @@ show_quote Price <<<"$quote"
 editor=$(jq -r '.editor_url // empty' <<<"$video")
 [ -n "$editor" ] && echo "Read or change the plan: $editor"
 
+# Plan credits have no dollar price, so --max-usd cannot guard them: the CLI's own price question does.
+if [ "$(jq -r .pool <<<"$quote")" = "account" ]; then
+  echo "Nothing was spent. Your account pays in plan credits, which --max-usd cannot check."
+  echo "To generate (it shows the price and asks first): $ZEBRACAT video generate $task_id --rev $rev --human"
+  [ -z "$max_usd" ] || exit 2
+  exit 0
+fi
 if [ -z "$max_usd" ]; then
   echo "Nothing was spent. To generate: ./quickstart.sh --task-id $task_id --max-usd <dollars>"
   exit 0

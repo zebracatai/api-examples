@@ -18,7 +18,10 @@ price first, and generates only when you say how much it may cost.
 No-code instead? The [n8n workflows](https://github.com/zebracatai/n8n-workflows) make videos from Google Sheets,
 RSS feeds and a form, with the same price-first rule.
 
-## Before you start
+## Sign in
+
+Every quickstart takes an API key. The [CLI](cli/quickstart) and [MCP](mcp) examples also take your Zebracat account,
+which spends your plan's credits: run `zebracat login`, or let the assistant open the sign-in.
 
 1. Create an API key at https://studio.zebracat.ai/developers. API keys pay from the API dollar balance.
 2. Put it in your environment. The examples never take a key as an argument and never print it.

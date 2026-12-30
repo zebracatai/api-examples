@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from stub_api import TASK_ID, serve
+from stub_api import ACCOUNT_TOKEN, TASK_ID, serve
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -60,6 +60,8 @@ def run(example, stub, tmp_path, *args, key="sk-test"):
         "ZEBRACAT_NO_UPDATE_CHECK": "1",
         "HOME": str(tmp_path),
     }
+    if key is None:
+        del env["ZEBRACAT_API_KEY"]
     if _cli_bin():
         env["ZEBRACAT_BIN"] = _cli_bin()
     return subprocess.run(
@@ -148,3 +150,68 @@ def test_bad_key_fails_with_the_api_message(example, stub, tmp_path):
     done = run(example, stub, tmp_path, "Three morning habits", "--estimate", key="not-a-key")
     assert done.returncode == 1, done.stdout + done.stderr
     assert "Invalid API key" in done.stdout + done.stderr
+
+
+@pytest.fixture
+def cli():
+    folder, command, available = EXAMPLES["cli"]
+    if not available():
+        if os.environ.get("REQUIRE_ALL_EXAMPLES") == "1":
+            pytest.fail("cli example cannot run: its tool is not installed")
+        pytest.skip("cli example: tool not installed")
+    return folder, command
+
+
+def sign_in(stub, home):
+    """What `zebracat login` leaves behind after the browser step."""
+    base = f"http://127.0.0.1:{stub[0].server_address[1]}"
+    folder = home / ".zebracat"
+    folder.mkdir()
+    credentials = folder / "credentials.json"
+    credentials.touch(mode=0o600)
+    credentials.write_text(
+        json.dumps(
+            {
+                "access_token": ACCOUNT_TOKEN,
+                "refresh_token": "stub-refresh-token",
+                "expires_at": "2099-01-01T00:00:00Z",
+                "client_id": "stub-client",
+                "token_endpoint": f"{base}/token",
+                "base_url": base,
+            }
+        )
+    )
+
+
+@pytest.mark.parametrize("key", [None, ""])
+def test_cli_signed_out_names_both_ways_in(cli, stub, tmp_path, key):
+    done = run(cli, stub, tmp_path, "Three morning habits", "--estimate", key=key)
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert "zebracat login" in done.stderr
+    assert "ZEBRACAT_API_KEY" in done.stderr
+    assert stub[1].calls == []
+
+
+def test_cli_account_sign_in_plans_and_prices_in_credits(cli, stub, tmp_path):
+    sign_in(stub, tmp_path)
+    done = run(cli, stub, tmp_path, "Three morning habits", key=None)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "Price: no dollar price (150 credits, plan)" in done.stdout
+    assert f"video generate {TASK_ID} --rev 1" in done.stdout
+    assert generate_calls(stub) == []
+
+
+def test_cli_account_sign_in_never_spends_on_max_usd(cli, stub, tmp_path):
+    sign_in(stub, tmp_path)
+    run(cli, stub, tmp_path, "Three morning habits", key=None)
+    done = run(cli, stub, tmp_path, "--task-id", TASK_ID, "--max-usd", "100", key=None)
+    assert done.returncode == 2, done.stdout + done.stderr
+    assert "--max-usd cannot check" in done.stdout
+    assert generate_calls(stub) == []
+
+
+def test_cli_key_wins_over_an_account_sign_in(cli, stub, tmp_path):
+    sign_in(stub, tmp_path)
+    done = run(cli, stub, tmp_path, "Three morning habits")
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "Price: $1.50 (150 credits, plan)" in done.stdout

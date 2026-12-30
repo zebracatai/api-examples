@@ -58,6 +58,7 @@ MEDIA_ROUTES = {
     f"{PREFIX}/audio/music": "music",
     f"{PREFIX}/audio/sound-effects": "sound_effect",
 }
+ACCOUNT_TOKEN = "stub-account-token"
 # The smallest bytes a player recognises as MP4: an ftyp box. The examples check for it after the download.
 MP4_BYTES = b"\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom" + b"\x00" * 64
 
@@ -71,6 +72,7 @@ class StubState:
         self.usd = usd
         self.credits = credits
         self.balance = balance
+        self.account = False  # True once a request came with an account token instead of a key
         self.tasks = {}  # task_id -> {"phase", "reads"}
         self.keys = {}  # Idempotency-Key -> task_id
         self.media = {}  # media_id -> kind
@@ -102,6 +104,8 @@ class StubState:
             available=self.balance,
             sufficient=self.usd is not None and float(self.usd) <= self.balance,
         )
+        if self.account:
+            q.update(pool="account", usd=None, available=2000, sufficient=True)
         return q
 
 
@@ -126,6 +130,9 @@ def make_handler(state):
 
         def _authorised(self):
             if self.headers.get("X-API-KEY", "").startswith("sk-"):
+                return True
+            if self.headers.get("Authorization") == f"Bearer {ACCOUNT_TOKEN}":
+                state.account = True
                 return True
             self._send(401, fixture("error_401.json"))
             return False
