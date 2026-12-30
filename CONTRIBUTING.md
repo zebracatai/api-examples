@@ -1,11 +1,12 @@
 # Contributing
 
-Fixes and new examples are welcome. An example belongs here when someone can run it with only an API key, and it
-cannot spend money they did not agree to.
+Fixes and new examples are welcome. An example belongs here when someone can run it with only a Zebracat account
+or an API key, and it cannot spend money they did not agree to.
 
 ## The rules every example follows
 
-- Read the key from `ZEBRACAT_API_KEY`. Never take it as an argument, print it or log it.
+- Read the key from `ZEBRACAT_API_KEY`. Never take it as an argument, print it or log it. Never ask for a password.
+- Where the tool has an account sign-in (`zebracat login`), accept it as well as a key.
 - Call the public API (`https://api.zebracat.ai/api/v1/public/…`) and `POST /videos`. Do not use the legacy
   `/v1/video/*` creators.
 - Plan with `auto_generate: false`, read the quote, and generate only within a limit the user passes. Treat an unknown

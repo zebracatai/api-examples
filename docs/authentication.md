@@ -1,7 +1,18 @@
 # Authentication
 
-Every example sends an API key in the `X-API-KEY` header to `https://api.zebracat.ai/api/v1/public`. The SDKs and
-the CLI read it from `ZEBRACAT_API_KEY`.
+| Example | Your Zebracat account (spends plan credits) | API key (spends the API dollar balance) |
+|---|---|---|
+| [CLI](../cli/quickstart) | `zebracat login` | `ZEBRACAT_API_KEY` |
+| [MCP](../mcp) | the client opens the sign-in | a header |
+| [Python](../python/quickstart), [JavaScript](../javascript/quickstart), [models](../models) | no: SDK 0.3.0, which they pin, has no account sign-in | `ZEBRACAT_API_KEY` |
+| [cURL](../curl/quickstart) | no: plain HTTP has no browser step | `ZEBRACAT_API_KEY` |
+
+You type your username and password only on the Zebracat web page. No example asks for them.
+
+## API key
+
+The key goes in the `X-API-KEY` header to `https://api.zebracat.ai/api/v1/public`. The SDKs and the CLI read it from
+`ZEBRACAT_API_KEY`.
 
 1. Sign in at https://studio.zebracat.ai/developers and create a key (`sk-…`).
 2. `export ZEBRACAT_API_KEY=sk-...`, or copy [.env.example](../.env.example) to `.env` for your own tooling. The
